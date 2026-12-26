@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0A192F" />
+<title>피싱크루 예약관리</title>
+<style>
+  :root {
+    --bg: #071324;
+    --surface: #0F213B;
+    --surface-2: #162E50;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --accent: #38BDF8;
+    --teal: #2DD4BF;
+    --green: #22C55E;
+    --amber: #F59E0B;
+    --red: #F43F5E;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 14px; line-height: 1.45;
+    overscroll-behavior-y: none;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; padding: 0; }
+
+  /* Header */
+  .app-header {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(10, 25, 47, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-logo {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #0284C7, #14B8A6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; color: #fff;
+  }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+  .save-pill {
+    font-size: 11px; font-weight: 700;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(34, 197, 94, 0.14); color: #4ADE80;
+    border: 1px solid rgba(34, 197, 94, 0.28);
+    transition: opacity 0.25s;
+  }
+
+  /* Main Container */
+  .main {
+    padding: 14px 14px 96px;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Summary Cards */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sum-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 10px;
+  }
+  .sum-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .sum-val { font-size: 18px; font-weight: 800; }
+  .sum-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .c-sky { color: var(--accent); }
+  .c-teal { color: var(--teal); }
+  .c-red { color: #FB7185; }
+  .c-green { color: #4ADE80; }
+  .c-amber { color: #FBBF24; }
+
+  /* Controls Row */
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .seg-ctrl {
+    display: inline-flex; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; padding: 3px;
+  }
+  .seg-btn {
+    padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--muted);
+  }
+  .seg-btn.active { background: #0284C7; color: #fff; }
+
+  /* Filter Chips */
+  .chip-scroll {
+    display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 6px;
+    scrollbar-width: none;
+  }
+  .chip-scroll::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    padding: 6px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chip.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #E0F2FE; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 10px;
+  }
+  .trip-card { cursor: pointer; transition: transform 0.12s, border-color 0.15s; }
+  .trip-card:active { transform: scale(0.99); border-color: rgba(56,189,248,0.45); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  }
+  .b-dday { background: rgba(56, 189, 248, 0.16); color: #7DD3FC; }
+  .b-done { background: rgba(148, 163, 184, 0.18); color: #CBD5E1; }
+  .b-tide { background: rgba(45, 212, 191, 0.14); color: #5EEAD4; }
+  .b-sari { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; }
+  .trip-title { font-size: 15px; font-weight: 800; margin: 7px 0 4px; }
+  .trip-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+  .progress-wrap {
+    margin-top: 10px; background: rgba(255,255,255,0.06);
+    height: 6px; border-radius: 999px; overflow: hidden;
+  }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #0EA5E9, #22C55E); border-radius: 999px; }
+  .trip-foot {
+    margin-top: 8px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px;
+  }
+
+  /* Calendar */
+  .cal-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+  }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-nav {
+    width: 32px; height: 32px; border-radius: 8px; background: var(--surface-2);
+    color: var(--text); font-weight: 700; font-size: 15px;
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-dow { font-size: 11px; color: var(--muted); padding: 4px 0; font-weight: 700; }
+  .cal-dow.sun { color: #FB7185; }
+  .cal-dow.sat { color: #60A5FA; }
+  .cal-cell {
+    min-height: 52px; border-radius: 8px; padding: 4px 2px;
+    background: rgba(255,255,255,0.025); border: 1px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    cursor: pointer;
+  }
+  .cal-cell.empty { background: transparent; cursor: default; }
+  .cal-cell.today { border-color: rgba(56,189,248,0.55); background: rgba(56,189,248,0.1); }
+  .cal-cell.selected { border-color: var(--teal); background: rgba(45,212,191,0.16); }
+  .cal-num { font-size: 12px; font-weight: 700; }
+  .cal-tide { font-size: 9px; color: var(--muted); }
+  .cal-dots { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; min-height: 7px; }
+
+  /* Payment Status Pills */
+  .pay-pill {
+    padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    min-width: 68px; text-align: center;
+  }
+  .pay-unpaid { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; border: 1px solid rgba(244,63,94,0.35); }
+  .pay-deposit { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border: 1px solid rgba(245,158,11,0.35); }
+  .pay-paid { background: rgba(34, 197, 94, 0.18); color: #86EFAC; border: 1px solid rgba(34,197,94,0.35); }
+
+  /* Tide Table */
+  .tide-row {
+    display: grid; grid-template-columns: 78px 66px 1fr 48px; align-items: center; gap: 8px;
+    padding: 9px 10px; border-bottom: 1px solid var(--border); font-size: 12px;
+  }
+  .tide-row:last-child { border-bottom: none; }
+  .tide-row.today-row { background: rgba(56, 189, 248, 0.1); border-radius: 8px; }
+  .gauge-track { height: 7px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .gauge-fill { height: 100%; border-radius: 999px; }
+
+  /* Buttons & Inputs */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 13px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #0284C7, #0D9488); color: #fff; }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-kakao { background: #FEE500; color: #191919; }
+  .btn-danger { background: rgba(244, 63, 94, 0.16); color: #FDA4AF; border: 1px solid rgba(244,63,94,0.3); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-block { width: 100%; }
+
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .input, select.input, textarea.input {
+    width: 100%; background: #0A172B; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 11px; color: var(--text); outline: none;
+  }
+  .input:focus { border-color: var(--accent); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* FAB */
+  .fab {
+    position: fixed; right: 16px; bottom: 78px; z-index: 25;
+    background: linear-gradient(135deg, #0284C7, #14B8A6);
+    color: #fff; font-weight: 800; font-size: 13px;
+    padding: 12px 16px; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(2, 132, 199, 0.45);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(10, 22, 40, 0.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 4px 0; color: var(--muted); font-size: 11px; font-weight: 600;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-ico { font-size: 18px; line-height: 1; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(2, 6, 23, 0.78);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto;
+    background: var(--surface); border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0; padding: 16px 16px 26px;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-size: 16px; font-weight: 800; }
+  .close-btn {
+    width: 32px; height: 32px; border-radius: 8px; background: var(--surface-2);
+    color: var(--muted); font-size: 16px; font-weight: 700;
+  }
+
+  /* Member Item */
+  .member-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .empty-box {
+    text-align: center; padding: 34px 16px; color: var(--muted);
+    background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.96); color: #F8FAFC;
+    border: 1px solid rgba(56,189,248,0.4);
+    padding: 10px 16px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 80;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-logo">⚓</div>
+    <div>
+      <div class="brand-title">피싱크루 예약관리</div>
+    </div>
+  </div>
+  <span id="savePill" class="save-pill">● 기기 저장됨</span>
+</header>
+
+<main class="main">
+  <!-- TAB 1: 출조예약 -->
+  <section id="tab-trips" class="section active">
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="row-between">
+      <div class="seg-ctrl">
+        <button class="seg-btn active" id="viewListBtn" onclick="setTripView('list')">리스트</button>
+        <button class="seg-btn" id="viewCalBtn" onclick="setTripView('calendar')">캘린더</button>
+      </div>
+      <div class="seg-ctrl">
+        <button class="seg-btn active" id="stUpcomingBtn" onclick="setStatusFilter('upcoming')">예정</button>
+        <button class="seg-btn" id="stAllBtn" onclick="setStatusFilter('all')">전체</button>
+      </div>
+    </div>
+
+    <div class="chip-scroll" id="speciesChips"></div>
+
+    <div id="calendarWrap" style="display:none;"></div>
+    <div id="tripsList"></div>
+  </section>
+
+  <!-- TAB 2: 인원/입금 -->
+  <section id="tab-members" class="section">
+    <div class="row-between" style="margin-bottom:12px;">
+      <div class="seg-ctrl">
+        <button class="seg-btn active" id="subUnpaidBtn" onclick="setMemberSubTab('unpaid')">미입금 모아보기</button>
+        <button class="seg-btn" id="subCrewBtn" onclick="setMemberSubTab('crew')">단골 크루 명단</button>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openAddCrewModal()">+ 크루 등록</button>
+    </div>
+    <div id="memberTabContent"></div>
+  </section>
+
+  <!-- TAB 3: 물때/지역 -->
+  <section id="tab-tides" class="section">
+    <div class="row-between" style="margin-bottom:10px;">
+      <div class="seg-ctrl">
+        <button class="seg-btn active" id="seaAllBtn" onclick="setSeaFilter('전체')">전체</button>
+        <button class="seg-btn" id="seaWestBtn" onclick="setSeaFilter('서해')">서해</button>
+        <button class="seg-btn" id="seaSouthBtn" onclick="setSeaFilter('남해')">남해</button>
+        <button class="seg-btn" id="seaEastBtn" onclick="setSeaFilter('동해')">동해</button>
+      </div>
+      <div class="seg-ctrl">
+        <button class="seg-btn" id="tide7Btn" onclick="setTideMode(7)">7물식</button>
+        <button class="seg-btn active" id="tide8Btn" onclick="setTideMode(8)">8물식</button>
+      </div>
+    </div>
+
+    <div class="chip-scroll" id="portChips" style="padding-top:2px;"></div>
+
+    <div id="selectedPortCard" class="card" style="margin-top:8px;"></div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div style="font-weight:800;font-size:14px;">🌊 14일 자동 물때표</div>
+        <span id="tideModeHint" style="font-size:11px;color:var(--muted);"></span>
+      </div>
+      <div id="tideTable"></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">
+        ※ 음력 삭망월 기준 자동 계산 물때입니다. 출조 전 선사와 최종 기상·물때를 확인하세요.
+      </div>
+    </div>
+
+    <button class="btn btn-secondary btn-block" onclick="openAddPortModal()">+ 새 출조지(항구) 직접 추가</button>
+  </section>
+
+  <!-- TAB 4: 설정/백업 -->
+  <section id="tab-settings" class="section">
+    <div class="card">
+      <div style="font-weight:800;font-size:15px;margin-bottom:10px;">🏦 공지용 입금 계좌 설정</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>은행명</label>
+          <input id="bankName" class="input" placeholder="예: 카카오뱅크" />
+        </div>
+        <div class="field">
+          <label>예금주</label>
+          <input id="bankOwner" class="input" placeholder="예: 홍길동" />
+        </div>
+      </div>
+      <div class="field">
+        <label>계좌번호</label>
+        <input id="bankAccount" class="input" placeholder="예: 3333-01-1234567" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveBankInfo()">계좌 정보 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div style="font-weight:800;font-size:15px;">🐟 어종 관리</div>
+      </div>
+      <div id="speciesManageList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:6px;">
+        <input id="newSpeciesName" class="input" placeholder="새 어종명 (예: 백조기)" style="flex:1;" />
+        <input id="newSpeciesColor" type="color" value="#38BDF8" style="width:44px;height:40px;border-radius:10px;border:1px solid var(--border);background:#0A172B;padding:3px;" />
+        <button class="btn btn-primary btn-sm" onclick="addCustomSpecies()">추가</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:15px;margin-bottom:6px;">💾 데이터 백업 및 복원</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+        모든 기록은 스마트폰 내부에 자동 저장됩니다. 폰 변경에 대비해 가끔 백업해 두세요.
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button class="btn btn-primary" onclick="exportBackup()">📤 백업 내보내기</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('importFileInput').click()">📥 파일로 복원</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" style="display:none;" onchange="importBackupFile(event)" />
+      <button class="btn btn-secondary btn-block" style="margin-bottom:8px;" onclick="openPasteRestoreModal()">📋 백업 텍스트 붙여넣기 복원</button>
+      <div class="grid-2">
+        <button class="btn btn-secondary btn-sm" onclick="loadSampleData()">🧪 샘플 데이터 불러오기</button>
+        <button class="btn btn-danger btn-sm" onclick="resetAllData()">🗑️ 전체 초기화</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<button id="fabAddTrip" class="fab" onclick="openTripFormModal()">＋ 출조 등록</button>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" data-tab="trips" onclick="switchTab('trips')"><span class="nav-ico">📅</span><span>출조예약</span></button>
+  <button class="nav-item" data-tab="members" onclick="switchTab('members')"><span class="nav-ico">👥</span><span>인원/입금</span></button>
+  <button class="nav-item" data-tab="tides" onclick="switchTab('tides')"><span class="nav-ico">🌊</span><span>물때/지역</span></button>
+  <button class="nav-item" data-tab="settings" onclick="switchTab('settings')"><span class="nav-ico">⚙️</span><span>설정/백업</span></button>
+</nav>
+
+<!-- MODAL: Trip Create/Edit -->
+<div id="tripFormModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('tripFormModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title" id="tripFormTitle">새 출조 등록</div>
+      <button class="close-btn" onclick="closeModal('tripFormModal')">✕</button>
+    </div>
+    <input type="hidden" id="tfId" />
+    <div class="grid-2">
+      <div class="field">
+        <label>출조 날짜 *</label>
+        <input id="tfDate" type="date" class="input" onchange="updateFormTidePreview()" />
+      </div>
+      <div class="field">
+        <label>집결 시간</label>
+        <input id="tfTime" type="time" class="input" value="05:00" />
+      </div>
+    </div>
+    <div id="tfTideHint" style="font-size:12px;color:var(--teal);margin:-4px 0 10px;font-weight:700;"></div>
+    <div class="grid-2">
+      <div class="field">
+        <label>대상 어종 *</label>
+        <select id="tfSpecies" class="input"></select>
+      </div>
+      <div class="field">
+        <label>1인 선비 (원)</label>
+        <input id="tfFee" type="number" class="input" placeholder="90000" step="1000" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>출조 지역 / 항구 *</label>
+        <input id="tfPort" class="input" list="portDatalist" placeholder="예: 군산 비응항" />
+        <datalist id="portDatalist"></datalist>
+      </div>
+      <div class="field">
+        <label>선사 / 배 이름</label>
+        <input id="tfBoat" class="input" placeholder="예: 대박호" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>모집 정원 (명)</label>
+        <input id="tfCapacity" type="number" class="input" value="6" min="1" />
+      </div>
+      <div class="field">
+        <label>진행 상태</label>
+        <select id="tfStatus" class="input">
+          <option value="모집중">모집중</option>
+          <option value="예약확정">예약확정</option>
+          <option value="출조완료">출조완료</option>
+          <option value="기상취소">기상취소</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>메모 (채비, 집결지, 점심 제공 등)</label>
+      <textarea id="tfMemo" class="input" rows="2" placeholder="예: 타이라바 60~100g, 05시까지 승선명부 작성"></textarea>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveTripForm()">저장하기</button>
+  </div>
+</div>
+
+<!-- MODAL: Trip Detail -->
+<div id="tripDetailModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('tripDetailModal')">
+  <div class="modal-sheet" id="tripDetailBody"></div>
+</div>
+
+<!-- MODAL: Add Crew -->
+<div id="crewModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('crewModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">단골 크루 등록</div>
+      <button class="close-btn" onclick="closeModal('crewModal')">✕</button>
+    </div>
+    <div class="field">
+      <label>이름 / 닉네임 *</label>
+      <input id="cmName" class="input" placeholder="예: 김프로" />
+    </div>
+    <div class="field">
+      <label>연락처 또는 메모</label>
+      <input id="cmNote" class="input" placeholder="예: 010-1234-5678 / 멀미약 필수" />
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveCrewMember()">등록하기</button>
+  </div>
+</div>
+
+<!-- MODAL: Add Port -->
+<div id="portModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('portModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">새 출조지(항구) 추가</div>
+      <button class="close-btn" onclick="closeModal('portModal')">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>해역</label>
+        <select id="pmSea" class="input">
+          <option value="서해">서해</option>
+          <option value="남해">남해</option>
+          <option value="동해">동해</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>항구 / 지역명 *</label>
+        <input id="pmName" class="input" placeholder="예: 마검포항" />
+      </div>
+    </div>
+    <div class="field">
+      <label>포인트 / 선사 메모</label>
+      <input id="pmMemo" class="input" placeholder="예: 광어 다운샷, 주차장 넓음" />
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveNewPort()">추가하기</button>
+  </div>
+</div>
+
+<!-- MODAL: Paste JSON Restore -->
+<div id="pasteRestoreModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('pasteRestoreModal')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">백업 텍스트 복원</div>
+      <button class="close-btn" onclick="closeModal('pasteRestoreModal')">✕</button>
+    </div>
+    <div class="field">
+      <label>백업 JSON 내용을 그대로 붙여넣어 주세요</label>
+      <textarea id="pasteJsonInput" class="input" rows="6" placeholder='{"trips":[...]}'></textarea>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="restoreFromPastedText()">복원 적용</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = "fishing_crew_v1_data";
+
+const DEFAULT_SPECIES = [
+  { name: "참돔", color: "#F43F5E" },
+  { name: "쭈꾸미", color: "#F97316" },
+  { name: "갑오징어", color: "#EAB308" },
+  { name: "문어", color: "#A855F7" },
+  { name: "광어", color: "#22C55E" },
+  { name: "한치", color: "#38BDF8" },
+  { name: "무늬오징어", color: "#14B8A6" },
+  { name: "우럭", color: "#64748B" },
+  { name: "농어", color: "#3B82F6" },
+  { name: "갈치", color: "#EC4899" }
+];
+
+const DEFAULT_PORTS = [
+  { id: "p1", sea: "서해", name: "군산 비응항", fav: true, memo: "참돔 타이라바 / 쭈꾸미·갑오징어" },
+  { id: "p2", sea: "서해", name: "화성 전곡항", fav: true, memo: "광어 다운샷 / 쭈꾸미 출조" },
+  { id: "p3", sea: "서해", name: "보령 오천항", fav: true, memo: "쭈꾸미·갑오징어·광어 성지" },
+  { id: "p4", sea: "서해", name: "태안 영목항", fav: false, memo: "광어·우럭·참돔" },
+  { id: "p5", sea: "서해", name: "보령 대천항", fav: false, memo: "쭈꾸미·우럭·외연도권" },
+  { id: "p6", sea: "서해", name: "인천 연안부두", fav: false, memo: "자월도·덕적도 참돔/광어" },
+  { id: "p7", sea: "서해", name: "부안 격포항", fav: false, memo: "왕등도·위도 참돔/농어" },
+  { id: "p8", sea: "남해", name: "여수 국동항", fav: false, memo: "문어·한치·갈치·무늬오징어" },
+  { id: "p9", sea: "남해", name: "통영항", fav: false, memo: "한치 이카메탈·타이라바" },
+  { id: "p10", sea: "남해", name: "사천 삼천포항", fav: false, memo: "돌문어·갑오징어" },
+  { id: "p11", sea: "동해", name: "포항 영일만", fav: false, memo: "무늬오징어 팁런·한치" },
+  { id: "p12", sea: "동해", name: "속초 외옹치항", fav: false, memo: "대구·가자미·무늬오징어" }
+];
+
+let state = {
+  trips: [],
+  crew: [],
+  species: JSON.parse(JSON.stringify(DEFAULT_SPECIES)),
+  ports: JSON.parse(JSON.stringify(DEFAULT_PORTS)),
+  settings: {
+    tideMode: 8,
+    selectedPortId: "p1",
+    bankName: "",
+    bankAccount: "",
+    bankOwner: ""
+  }
+};
+
+let ui = {
+  tab: "trips",
+  tripView: "list",
+  statusFilter: "upcoming",
+  speciesFilter: "전체",
+  memberSubTab: "unpaid",
+  seaFilter: "전체",
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth(),
+  selectedDate: "",
+  detailTripId: null
+};
+
+// ===== Persistence (Dual: Android Native File + localStorage) =====
+function loadState() {
+  let raw = "";
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.loadData === "function") {
+      raw = window.AndroidBridge.loadData() || "";
+    }
+  } catch (e) {}
+  if (!raw) {
+    try { raw = localStorage.getItem(STORAGE_KEY) || ""; } catch (e) {}
+  }
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        state.trips = Array.isArray(parsed.trips) ? parsed.trips : [];
+        state.crew = Array.isArray(parsed.crew) ? parsed.crew : [];
+        state.species = Array.isArray(parsed.species) && parsed.species.length ? parsed.species : JSON.parse(JSON.stringify(DEFAULT_SPECIES));
+        state.ports = Array.isArray(parsed.ports) && parsed.ports.length ? parsed.ports : JSON.parse(JSON.stringify(DEFAULT_PORTS));
+        state.settings = Object.assign({ tideMode: 8, selectedPortId: "p1", bankName: "", bankAccount: "", bankOwner: "" }, parsed.settings || {});
+      }
+    } catch (e) {}
+  }
+}
+
+function saveState(showIndicator = true) {
+  const json = JSON.stringify(state);
+  try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveData === "function") {
+      window.AndroidBridge.saveData(json);
+    }
+  } catch (e) {}
+  if (showIndicator) {
+    const pill = document.getElementById("savePill");
+    if (pill) {
+      pill.textContent = "✓ 저장 완료";
+      setTimeout(() => { pill.textContent = "● 기기 저장됨"; }, 1200);
+    }
+  }
+}
+
+// ===== Helpers =====
+function uid() { return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6); }
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function fmtMoney(n) { return (Number(n) || 0).toLocaleString("ko-KR") + "원"; }
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function addDaysStr(baseStr, delta) {
+  const [y, m, d] = baseStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+}
+function getDowKo(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return ["일","월","화","수","목","금","토"][new Date(y, m - 1, d).getDay()];
+}
+function getDDay(dateStr) {
+  const t = new Date(todayStr() + "T00:00:00");
+  const d = new Date(dateStr + "T00:00:00");
+  const diff = Math.round((d - t) / 86400000);
+  if (diff === 0) return { text: "D-DAY", past: false };
+  if (diff > 0) return { text: "D-" + diff, past: false };
+  return { text: "종료", past: true };
+}
+function getSpeciesColor(name) {
+  const f = state.species.find(s => s.name === name);
+  return f ? f.color : "#38BDF8";
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+// ===== Lunar Tide Calculator (8물식 / 7물식) =====
+function calcTide(dateStr, mode = state.settings.tideMode) {
+  // Reference new moon: 2024-01-11 11:57 UTC (20:57 KST)
+  const synodic = 29.530588853;
+  const refUtc = Date.UTC(2024, 0, 11, 11, 57, 0);
+  const [y, m, d] = dateStr.split("-").map(Number);
+  // Midday KST = 03:00 UTC
+  const targetUtc = Date.UTC(y, m - 1, d, 3, 0, 0);
+  let days = (targetUtc - refUtc) / 86400000;
+  let age = ((days % synodic) + synodic) % synodic;
+  // Approximate lunar day (1..30)
+  const lunarDay = Math.floor(age) + 1;
+  // Half-cycle index (1..15)
+  const cycleDay = ((lunarDay - 1) % 15) + 1;
+
+  // 8물식: lunar 1,16 = 7물 / 2,17 = 8물 / ... / 8,23 = 조금 / 9,24 = 무시 / 10,25 = 1물
+  // 7물식: lunar 1,16 = 6물 / 2,17 = 7물 / ... / 8,23 = 조금 / 9,24 = 무시 / 10,25 = 1물 (서해권 기준 보정)
+  let name = "";
+  let strength = 3; // 1(약함) ~ 5(매우 강함)
+  let isSari = false;
+
+  if (mode === 8) {
+    const map8 = {
+      1: ["7물", 5, true], 2: ["8물", 5, true], 3: ["9물", 4, false],
+      4: ["10물", 4, false], 5: ["11물", 3, false], 6: ["12물", 2, false],
+      7: ["13물", 2, false], 8: ["조금", 1, false], 9: ["무시", 1, false],
+      10: ["1물", 2, false], 11: ["2물", 2, false], 12: ["3물", 3, false],
+      13: ["4물", 4, false], 14: ["5물", 4, false], 15: ["6물", 5, true]
+    };
+    [name, strength, isSari] = map8[cycleDay] || ["7물", 4, false];
+  } else {
+    const map7 = {
+      1: ["6물", 5, true], 2: ["7물", 5, true], 3: ["8물", 4, true],
+      4: ["9물", 4, false], 5: ["10물", 3, false], 6: ["11물", 2, false],
+      7: ["12물", 2, false], 8: ["13물", 1, false], 9: ["조금", 1, false],
+      10: ["무시", 1, false], 11: ["1물", 2, false], 12: ["2물", 3, false],
+      13: ["3물", 3, false], 14: ["4물", 4, false], 15: ["5물", 4, false]
+    };
+    [name, strength, isSari] = map7[cycleDay] || ["6물", 4, false];
+  }
+  return { name, strength, isSari, lunarDay };
+}
+
+// ===== Navigation & Back Button =====
+function switchTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.getElementById("tab-" + tab).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("fabAddTrip").style.display = (tab === "trips") ? "inline-flex" : "none";
+  renderAll();
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+  if (id === "tripDetailModal") ui.detailTripId = null;
+}
+
+window.handleAndroidBack = function() {
+  const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+  if (openModals.length > 0) {
+    openModals[openModals.length - 1].classList.remove("open");
+    ui.detailTripId = null;
+    return "HANDLED";
+  }
+  if (ui.tab !== "trips") {
+    switchTab("trips");
+    return "HANDLED";
+  }
+  return "EXIT";
+};
+
+// ===== Render All =====
+function renderAll() {
+  if (ui.tab === "trips") renderTripsTab();
+  if (ui.tab === "members") renderMembersTab();
+  if (ui.tab === "tides") renderTidesTab();
+  if (ui.tab === "settings") renderSettingsTab();
+}
+
+// ===== TAB 1: TRIPS =====
+function setTripView(v) {
+  ui.tripView = v;
+  document.getElementById("viewListBtn").classList.toggle("active", v === "list");
+  document.getElementById("viewCalBtn").classList.toggle("active", v === "calendar");
+  if (v === "list") ui.selectedDate = "";
+  renderTripsTab();
+}
+
+function setStatusFilter(s) {
+  ui.statusFilter = s;
+  document.getElementById("stUpcomingBtn").classList.toggle("active", s === "upcoming");
+  document.getElementById("stAllBtn").classList.toggle("active", s === "all");
+  renderTripsTab();
+}
+
+function setSpeciesFilter(sp) {
+  ui.speciesFilter = sp;
+  renderTripsTab();
+}
+
+function renderTripsTab() {
+  const today = todayStr();
+  const upcoming = state.trips.filter(t => t.date >= today && t.status !== "기상취소" && t.status !== "출조완료");
+  let totalParticipants = 0, unpaidCnt = 0, unpaidAmt = 0;
+  upcoming.forEach(t => {
+    (t.members || []).forEach(m => {
+      totalParticipants++;
+      const fee = Number(t.fee) || 0;
+      const paid = m.status === "입금완료" ? fee : (m.status === "예약금" ? (Number(m.paidAmount) || 0) : 0);
+      if (m.status !== "입금완료") {
+        unpaidCnt++;
+        unpaidAmt += Math.max(0, fee - paid);
+      }
+    });
+  });
+
+  document.getElementById("summaryGrid").innerHTML = `
+    <div class="sum-card">
+      <div class="sum-label">예정 출조</div>
+      <div class="sum-val c-sky">${upcoming.length}건</div>
+      <div class="sum-sub">전체 ${state.trips.length}건</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">예약 인원</div>
+      <div class="sum-val c-teal">${totalParticipants}명</div>
+      <div class="sum-sub">단골 ${state.crew.length}명</div>
+    </div>
+    <div class="sum-card" onclick="switchTab('members')" style="cursor:pointer;">
+      <div class="sum-label">미입금 현황</div>
+      <div class="sum-val c-red">${unpaidCnt}명</div>
+      <div class="sum-sub">${(unpaidAmt/10000).toFixed(unpaidAmt%10000===0?0:1)}만원</div>
+    </div>
+  `;
+
+  // Species filter chips
+  const chips = [{ name: "전체", color: "#38BDF8" }].concat(state.species);
+  document.getElementById("speciesChips").innerHTML = chips.map(s => `
+    <button class="chip ${ui.speciesFilter === s.name ? "active" : ""}" onclick="setSpeciesFilter('${esc(s.name)}')">
+      ${s.name !== "전체" ? `<span class="dot" style="background:${s.color}"></span>` : ""}
+      ${esc(s.name)}
+    </button>
+  `).join("");
+
+  // Calendar view
+  const calWrap = document.getElementById("calendarWrap");
+  if (ui.tripView === "calendar") {
+    calWrap.style.display = "block";
+    renderCalendar(calWrap);
+  } else {
+    calWrap.style.display = "none";
+  }
+
+  // Filter trips
+  let list = state.trips.slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (ui.statusFilter === "upcoming") {
+    list = list.filter(t => t.date >= today && t.status !== "출조완료");
+  }
+  if (ui.speciesFilter !== "전체") {
+    list = list.filter(t => t.species === ui.speciesFilter);
+  }
+  if (ui.tripView === "calendar" && ui.selectedDate) {
+    list = state.trips.filter(t => t.date === ui.selectedDate);
+  }
+
+  const listEl = document.getElementById("tripsList");
+  if (list.length === 0) {
+    const emptyMsg = ui.selectedDate
+      ? `${ui.selectedDate} 일정이 없습니다.`
+      : `등록된 출조 일정이 없습니다.`;
+    listEl.innerHTML = `
+      <div class="empty-box">
+        <div style="font-size:28px;margin-bottom:8px;">🎣</div>
+        <div style="font-weight:700;color:var(--text);margin-bottom:4px;">${emptyMsg}</div>
+        <div style="font-size:12px;margin-bottom:14px;">오른쪽 아래 [+ 출조 등록]으로 첫 일정을 추가하거나 샘플을 불러와 보세요.</div>
+        ${state.trips.length === 0 ? `<button class="btn btn-secondary btn-sm" onclick="loadSampleData()">🧪 샘플 데이터 불러오기</button>` : ""}
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = list.map(t => {
+    const dd = getDDay(t.date);
+    const tide = calcTide(t.date);
+    const spColor = getSpeciesColor(t.species);
+    const members = t.members || [];
+    const paidCnt = members.filter(m => m.status === "입금완료").length;
+    const pct = members.length ? Math.round((paidCnt / members.length) * 100) : 0;
+    return `
+      <div class="card trip-card" onclick="openTripDetail('${t.id}')">
+        <div class="row-between">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            <span class="badge ${dd.past ? "b-done" : "b-dday"}">${dd.text}</span>
+            <span class="badge" style="background:${spColor}26;color:${spColor};border:1px solid ${spColor}55;">${esc(t.species)}</span>
+            <span class="badge ${tide.isSari ? "b-sari" : "b-tide"}">${tide.name}${tide.isSari ? "·사리" : ""}</span>
+          </div>
+          <span style="font-size:11px;font-weight:700;color:var(--muted);">${esc(t.status)}</span>
+        </div>
+        <div class="trip-title">${esc(t.port)} ${t.boat ? "· " + esc(t.boat) : ""}</div>
+        <div class="trip-meta">
+          <span>📆 ${t.date} (${getDowKo(t.date)}) ${t.time || ""}</span>
+          <span>💰 ${fmtMoney(t.fee)}</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+        <div class="trip-foot">
+          <span style="color:var(--muted);">인원 <strong style="color:var(--text);">${members.length}/${t.capacity || 0}명</strong></span>
+          <span class="${paidCnt === members.length && members.length > 0 ? "c-green" : "c-amber"}" style="font-weight:700;">
+            입금완료 ${paidCnt}/${members.length}명
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCalendar(container) {
+  const y = ui.calYear, m = ui.calMonth;
+  const firstDow = new Date(y, m, 1).getDay();
+  const lastDate = new Date(y, m + 1, 0).getDate();
+  const today = todayStr();
+
+  let cells = "";
+  for (let i = 0; i < firstDow; i++) cells += `<div class="cal-cell empty"></div>`;
+  for (let d = 1; d <= lastDate; d++) {
+    const ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const tide = calcTide(ds);
+    const dayTrips = state.trips.filter(t => t.date === ds);
+    const dots = dayTrips.slice(0, 4).map(t => `<span class="dot" style="background:${getSpeciesColor(t.species)};width:6px;height:6px;"></span>`).join("");
+    const cls = ["cal-cell", ds === today ? "today" : "", ds === ui.selectedDate ? "selected" : ""].join(" ");
+    cells += `
+      <div class="${cls}" onclick="selectCalendarDate('${ds}')">
+        <span class="cal-num">${d}</span>
+        <span class="cal-tide">${tide.name}</span>
+        <div class="cal-dots">${dots}</div>
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="cal-card">
+      <div class="cal-head">
+        <button class="cal-nav" onclick="shiftMonth(-1)">‹</button>
+        <div style="font-weight:800;font-size:15px;">${y}년 ${m + 1}월</div>
+        <button class="cal-nav" onclick="shiftMonth(1)">›</button>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow sun">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div>
+        <div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow sat">토</div>
+        ${cells}
+      </div>
+      ${ui.selectedDate ? `
+        <div class="row-between" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;">
+          <span>선택일: <strong>${ui.selectedDate} (${calcTide(ui.selectedDate).name})</strong></span>
+          <div>
+            <button class="btn btn-primary btn-sm" onclick="openTripFormModal(null, '${ui.selectedDate}')">+ 이 날 등록</button>
+            <button class="btn btn-secondary btn-sm" onclick="selectCalendarDate('')">해제</button>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function shiftMonth(delta) {
+  ui.calMonth += delta;
+  if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
+  if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
+  renderTripsTab();
+}
+function selectCalendarDate(ds) {
+  ui.selectedDate = (ui.selectedDate === ds) ? "" : ds;
+  renderTripsTab();
+}
+
+// ===== Trip Form Modal =====
+function openTripFormModal(editId = null, presetDate = "") {
+  const spSel = document.getElementById("tfSpecies");
+  spSel.innerHTML = state.species.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");
+  document.getElementById("portDatalist").innerHTML = state.ports.map(p => `<option value="${esc(p.name)}"></option>`).join("");
+
+  if (editId) {
+    const t = state.trips.find(x => x.id === editId);
+    if (!t) return;
+    document.getElementById("tripFormTitle").textContent = "출조 일정 수정";
+    document.getElementById("tfId").value = t.id;
+    document.getElementById("tfDate").value = t.date;
+    document.getElementById("tfTime").value = t.time || "05:00";
+    document.getElementById("tfSpecies").value = t.species;
+    document.getElementById("tfFee").value = t.fee || "";
+    document.getElementById("tfPort").value = t.port || "";
+    document.getElementById("tfBoat").value = t.boat || "";
+    document.getElementById("tfCapacity").value = t.capacity || 6;
+    document.getElementById("tfStatus").value = t.status || "모집중";
+    document.getElementById("tfMemo").value = t.memo || "";
+  } else {
+    document.getElementById("tripFormTitle").textContent = "새 출조 등록";
+    document.getElementById("tfId").value = "";
+    document.getElementById("tfDate").value = presetDate || addDaysStr(todayStr(), 7);
+    document.getElementById("tfTime").value = "05:00";
+    document.getElementById("tfFee").value = "90000";
+    document.getElementById("tfPort").value = "";
+    document.getElementById("tfBoat").value = "";
+    document.getElementById("tfCapacity").value = "6";
+    document.getElementById("tfStatus").value = "모집중";
+    document.getElementById("tfMemo").value = "";
+  }
+  updateFormTidePreview();
+  openModal("tripFormModal");
+}
+
+function updateFormTidePreview() {
+  const d = document.getElementById("tfDate").value;
+  if (!d) { document.getElementById("tfTideHint").textContent = ""; return; }
+  const tide = calcTide(d);
+  document.getElementById("tfTideHint").textContent = `🌊 ${d} (${getDowKo(d)}) 예상 물때: ${tide.name} (${state.settings.tideMode}물식 기준${tide.isSari ? " · 사리 전후 조류 강함" : ""})`;
+}
+
+function saveTripForm() {
+  const id = document.getElementById("tfId").value;
+  const date = document.getElementById("tfDate").value;
+  const port = document.getElementById("tfPort").value.trim();
+  const species = document.getElementById("tfSpecies").value;
+  if (!date || !port) { showToast("날짜와 출조 지역을 입력해 주세요."); return; }
+
+  const payload = {
+    date,
+    time: document.getElementById("tfTime").value || "05:00",
+    species,
+    fee: Number(document.getElementById("tfFee").value) || 0,
+    port,
+    boat: document.getElementById("tfBoat").value.trim(),
+    capacity: Number(document.getElementById("tfCapacity").value) || 6,
+    status: document.getElementById("tfStatus").value,
+    memo: document.getElementById("tfMemo").value.trim()
+  };
+
+  if (id) {
+    const idx = state.trips.findIndex(x => x.id === id);
+    if (idx >= 0) state.trips[idx] = Object.assign({}, state.trips[idx], payload);
+    showToast("출조 일정이 수정되었습니다.");
+  } else {
+    state.trips.push(Object.assign({ id: uid(), members: [] }, payload));
+    showToast("새 출조 일정이 등록되었습니다.");
+  }
+  saveState();
+  closeModal("tripFormModal");
+  if (ui.detailTripId && ui.detailTripId === id) openTripDetail(id);
+  renderAll();
+}
+
+// ===== Trip Detail Modal =====
+function openTripDetail(tripId) {
+  ui.detailTripId = tripId;
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t) return;
+  const tide = calcTide(t.date);
+  const spColor = getSpeciesColor(t.species);
+  const members = t.members || [];
+  const existingNames = new Set(members.map(m => m.name));
+  const quickCrew = state.crew.filter(c => !existingNames.has(c.name));
+
+  let paidSum = 0, totalSum = members.length * (Number(t.fee) || 0);
+  members.forEach(m => {
+    if (m.status === "입금완료") paidSum += (Number(t.fee) || 0);
+    else if (m.status === "예약금") paidSum += (Number(m.paidAmount) || 0);
+  });
+
+  const body = document.getElementById("tripDetailBody");
+  body.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div style="display:flex;gap:5px;margin-bottom:4px;">
+          <span class="badge" style="background:${spColor}26;color:${spColor};">${esc(t.species)}</span>
+          <span class="badge ${tide.isSari ? "b-sari" : "b-tide"}">${tide.name}</span>
+          <span class="badge b-done">${esc(t.status)}</span>
+        </div>
+        <div class="modal-title">${esc(t.port)} ${t.boat ? "· " + esc(t.boat) : ""}</div>
+      </div>
+      <button class="close-btn" onclick="closeModal('tripDetailModal')">✕</button>
+    </div>
+
+    <div class="card" style="background:#0A172B;padding:12px;">
+      <div style="font-size:13px;margin-bottom:4px;">📆 <strong>${t.date} (${getDowKo(t.date)}) ${t.time || ""}</strong></div>
+      <div style="font-size:13px;margin-bottom:4px;">💰 선비 <strong>${fmtMoney(t.fee)}</strong> · 정원 ${t.capacity || 0}명</div>
+      <div style="font-size:12px;color:var(--teal);">입금 합계: ${fmtMoney(paidSum)} / ${fmtMoney(totalSum)}</div>
+      ${t.memo ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">📝 ${esc(t.memo)}</div>` : ""}
+    </div>
+
+    <div class="grid-2" style="margin-bottom:14px;">
+      <button class="btn btn-kakao" onclick="copyKakaoNotice('${t.id}')">💬 카톡 공지 복사</button>
+      <button class="btn btn-secondary" onclick="shareKakaoNotice('${t.id}')">📤 바로 공유</button>
+    </div>
+
+    <div style="font-weight:800;font-size:14px;margin-bottom:8px;">👥 참가자 및 입금 관리 (${members.length}명)</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">상태 버튼을 터치하면 [미입금 → 예약금 → 입금완료] 순으로 바뀝니다.</div>
+
+    <div>
+      ${members.length === 0 ? `<div style="text-align:center;padding:16px;color:var(--muted);font-size:12px;">아직 등록된 참가자가 없습니다. 아래에서 추가해 주세요.</div>` : members.map((m, idx) => {
+        const cls = m.status === "입금완료" ? "pay-paid" : (m.status === "예약금" ? "pay-deposit" : "pay-unpaid");
+        return `
+          <div class="member-row">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:13px;">${esc(m.name)}</div>
+              <div style="font-size:11px;color:var(--muted);">
+                ${m.status === "예약금" ? `예약금 ${fmtMoney(m.paidAmount || 0)} 입금` : (m.note || (m.status === "입금완료" ? "완납" : "미입금"))}
+              </div>
+            </div>
+            <button class="pay-pill ${cls}" onclick="cyclePayment('${t.id}', ${idx})">${esc(m.status)}</button>
+            ${m.status === "예약금" ? `<button class="btn btn-secondary btn-sm" onclick="editDepositAmount('${t.id}', ${idx})">금액</button>` : ""}
+            <button style="color:var(--muted);padding:4px 6px;font-size:14px;" onclick="removeTripMember('${t.id}', ${idx})">✕</button>
+          </div>
+        `;
+      }).join("")}
+    </div>
+
+    ${quickCrew.length > 0 ? `
+      <div style="margin-top:10px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">단골 크루 원터치 추가:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          ${quickCrew.map(c => `<button class="chip" onclick="addMemberToTrip('${t.id}', '${esc(c.name)}')">+ ${esc(c.name)}</button>`).join("")}
+        </div>
+      </div>
+    ` : ""}
+
+    <div style="display:flex;gap:6px;margin-top:10px;">
+      <input id="directMemberName" class="input" placeholder="참가자 이름 직접 입력" style="flex:1;" />
+      <button class="btn btn-primary btn-sm" onclick="addDirectMember('${t.id}')">추가</button>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+      <button class="btn btn-secondary" onclick="closeModal('tripDetailModal'); openTripFormModal('${t.id}')">✏️ 일정 수정</button>
+      <button class="btn btn-danger" onclick="deleteTrip('${t.id}')">🗑️ 일정 삭제</button>
+    </div>
+  `;
+  openModal("tripDetailModal");
+}
+
+function addMemberToTrip(tripId, name) {
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t || !name.trim()) return;
+  t.members = t.members || [];
+  if (t.members.some(m => m.name === name.trim())) { showToast("이미 추가된 인원입니다."); return; }
+  t.members.push({ name: name.trim(), status: "미입금", paidAmount: 0, note: "" });
+  saveState();
+  openTripDetail(tripId);
+  renderAll();
+}
+
+function addDirectMember(tripId) {
+  const inp = document.getElementById("directMemberName");
+  const name = inp.value.trim();
+  if (!name) return;
+  addMemberToTrip(tripId, name);
+  if (!state.crew.some(c => c.name === name)) {
+    state.crew.push({ id: uid(), name, note: "" });
+    saveState(false);
+  }
+}
+
+function removeTripMember(tripId, idx) {
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t) return;
+  t.members.splice(idx, 1);
+  saveState();
+  openTripDetail(tripId);
+  renderAll();
+}
+
+function cyclePayment(tripId, idx) {
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t || !t.members[idx]) return;
+  const order = ["미입금", "예약금", "입금완료"];
+  const cur = order.indexOf(t.members[idx].status);
+  const next = order[(cur + 1) % order.length];
+  t.members[idx].status = next;
+  if (next === "예약금" && !t.members[idx].paidAmount) {
+    t.members[idx].paidAmount = Math.round((Number(t.fee) || 0) / 2);
+  }
+  saveState();
+  openTripDetail(tripId);
+  renderAll();
+}
+
+function editDepositAmount(tripId, idx) {
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t || !t.members[idx]) return;
+  const v = prompt("입금된 예약금 금액(원)을 입력하세요:", t.members[idx].paidAmount || 0);
+  if (v === null) return;
+  t.members[idx].paidAmount = Number(v.replace(/[^0-9]/g, "")) || 0;
+  saveState();
+  openTripDetail(tripId);
+  renderAll();
+}
+
+function deleteTrip(tripId) {
+  if (!confirm("이 출조 일정을 삭제하시겠습니까?")) return;
+  state.trips = state.trips.filter(x => x.id !== tripId);
+  saveState();
+  closeModal("tripDetailModal");
+  renderAll();
+  showToast("일정이 삭제되었습니다.");
+}
+
+function buildNoticeText(tripId) {
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t) return "";
+  const tide = calcTide(t.date);
+  const members = t.members || [];
+  let lines = [];
+  lines.push(`🎣 [출조 공지] ${t.species} 출조`);
+  lines.push(`━━━━━━━━━━━━━━━━`);
+  lines.push(`📅 일시: ${t.date} (${getDowKo(t.date)}) ${t.time || ""}`);
+  lines.push(`🌊 물때: ${tide.name} (${state.settings.tideMode}물식)`);
+  lines.push(`⚓ 출조지: ${t.port}${t.boat ? " (" + t.boat + ")" : ""}`);
+  lines.push(`💰 선비: ${fmtMoney(t.fee)}`);
+  if (state.settings.bankAccount) {
+    lines.push(`🏦 입금계좌: ${state.settings.bankName} ${state.settings.bankAccount} ${state.settings.bankOwner}`);
+  }
+  if (t.memo) lines.push(`📝 메모: ${t.memo}`);
+  lines.push(`━━━━━━━━━━━━━━━━`);
+  lines.push(`👥 참가 현황 (${members.length}/${t.capacity || members.length}명)`);
+  members.forEach((m, i) => {
+    const icon = m.status === "입금완료" ? "✅" : (m.status === "예약금" ? "🟡" : "❌");
+    const extra = m.status === "예약금" ? `(${fmtMoney(m.paidAmount)})` : "";
+    lines.push(`${i + 1}. ${m.name} - ${icon} ${m.status}${extra}`);
+  });
+  return lines.join("\n");
+}
+
+function copyKakaoNotice(tripId) {
+  const text = buildNoticeText(tripId);
+  if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === "function") {
+    window.AndroidBridge.copyToClipboard(text);
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast("카톡 공지가 복사되었습니다.")).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  showToast("카톡 공지가 복사되었습니다.");
+}
+
+function shareKakaoNotice(tripId) {
+  const text = buildNoticeText(tripId);
+  if (window.AndroidBridge && typeof window.AndroidBridge.shareText === "function") {
+    window.AndroidBridge.shareText("피싱크루 출조 공지", text);
+  } else if (navigator.share) {
+    navigator.share({ title: "피싱크루 출조 공지", text });
+  } else {
+    copyKakaoNotice(tripId);
+  }
+}
+
+// ===== TAB 2: MEMBERS & UNPAID =====
+function setMemberSubTab(s) {
+  ui.memberSubTab = s;
+  document.getElementById("subUnpaidBtn").classList.toggle("active", s === "unpaid");
+  document.getElementById("subCrewBtn").classList.toggle("active", s === "crew");
+  renderMembersTab();
+}
+
+function renderMembersTab() {
+  const wrap = document.getElementById("memberTabContent");
+  if (ui.memberSubTab === "unpaid") {
+    const rows = [];
+    let totalRem = 0;
+    state.trips.slice().sort((a,b) => a.date.localeCompare(b.date)).forEach(t => {
+      if (t.status === "기상취소") return;
+      (t.members || []).forEach((m, idx) => {
+        if (m.status !== "입금완료") {
+          const fee = Number(t.fee) || 0;
+          const paid = m.status === "예약금" ? (Number(m.paidAmount) || 0) : 0;
+          const rem = Math.max(0, fee - paid);
+          totalRem += rem;
+          rows.push({ trip: t, member: m, idx, rem });
+        }
+      });
+    });
+
+    if (rows.length === 0) {
+      wrap.innerHTML = `<div class="empty-box"><div style="font-size:28px;margin-bottom:8px;">✅</div><div style="font-weight:700;color:var(--text);">미입금 인원이 없습니다!</div><div style="font-size:12px;margin-top:4px;">모든 출조 인원이 입금 완료 상태입니다.</div></div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div class="card" style="background:rgba(244,63,94,0.1);border-color:rgba(244,63,94,0.3);margin-bottom:12px;">
+        <div class="row-between">
+          <span style="font-weight:700;">총 미수금 (${rows.length}건)</span>
+          <strong class="c-red" style="font-size:16px;">${fmtMoney(totalRem)}</strong>
+        </div>
+      </div>
+      ${rows.map(r => `
+        <div class="member-row">
+          <div style="flex:1;min-width:0;" onclick="openTripDetail('${r.trip.id}')">
+            <div style="font-weight:800;font-size:14px;">${esc(r.member.name)} <span style="font-size:11px;font-weight:600;color:var(--muted);">· ${r.member.status}</span></div>
+            <div style="font-size:11px;color:var(--muted);">${r.trip.date} · ${esc(r.trip.port)} (${esc(r.trip.species)})</div>
+            <div style="font-size:12px;color:#FDA4AF;font-weight:700;margin-top:2px;">잔액 ${fmtMoney(r.rem)}</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="markPaidNow('${r.trip.id}', ${r.idx})">입금완료</button>
+        </div>
+      `).join("")}
+    `;
+  } else {
+    if (state.crew.length === 0) {
+      wrap.innerHTML = `<div class="empty-box"><div style="font-size:28px;margin-bottom:8px;">👥</div><div style="font-weight:700;color:var(--text);">등록된 단골 크루가 없습니다.</div><div style="font-size:12px;margin-top:4px;">오른쪽 위 [+ 크루 등록]으로 자주 가는 지인들을 등록해 두세요.</div></div>`;
+      return;
+    }
+    wrap.innerHTML = state.crew.map(c => {
+      const cnt = state.trips.reduce((acc, t) => acc + ((t.members || []).some(m => m.name === c.name) ? 1 : 0), 0);
+      return `
+        <div class="member-row">
+          <div>
+            <div style="font-weight:800;font-size:14px;">${esc(c.name)} <span class="badge b-tide" style="margin-left:4px;">출조 ${cnt}회</span></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(c.note || "메모 없음")}</div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="deleteCrew('${c.id}')">삭제</button>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+function markPaidNow(tripId, idx) {
+  const t = state.trips.find(x => x.id === tripId);
+  if (!t || !t.members[idx]) return;
+  t.members[idx].status = "입금완료";
+  saveState();
+  renderMembersTab();
+  showToast(`${t.members[idx].name}님 입금 완료 처리됨`);
+}
+
+function openAddCrewModal() {
+  document.getElementById("cmName").value = "";
+  document.getElementById("cmNote").value = "";
+  openModal("crewModal");
+}
+
+function saveCrewMember() {
+  const name = document.getElementById("cmName").value.trim();
+  const note = document.getElementById("cmNote").value.trim();
+  if (!name) { showToast("이름을 입력해 주세요."); return; }
+  if (state.crew.some(c => c.name === name)) { showToast("이미 등록된 이름입니다."); return; }
+  state.crew.push({ id: uid(), name, note });
+  saveState();
+  closeModal("crewModal");
+  renderMembersTab();
+  showToast("단골 크루에 등록되었습니다.");
+}
+
+function deleteCrew(id) {
+  if (!confirm("명단에서 삭제할까요?")) return;
+  state.crew = state.crew.filter(c => c.id !== id);
+  saveState();
+  renderMembersTab();
+}
+
+// ===== TAB 3: TIDES & PORTS =====
+function setSeaFilter(sea) {
+  ui.seaFilter = sea;
+  ["전체","서해","남해","동해"].forEach(s => {
+    const id = s === "전체" ? "seaAllBtn" : (s === "서해" ? "seaWestBtn" : (s === "남해" ? "seaSouthBtn" : "seaEastBtn"));
+    document.getElementById(id).classList.toggle("active", sea === s);
+  });
+  renderTidesTab();
+}
+
+function setTideMode(mode) {
+  state.settings.tideMode = mode;
+  saveState(false);
+  renderTidesTab();
+}
+
+function selectPort(portId) {
+  state.settings.selectedPortId = portId;
+  saveState(false);
+  renderTidesTab();
+}
+
+function togglePortFav(portId) {
+  const p = state.ports.find(x => x.id === portId);
+  if (!p) return;
+  p.fav = !p.fav;
+  saveState();
+  renderTidesTab();
+}
+
+function savePortMemo(portId) {
+  const p = state.ports.find(x => x.id === portId);
+  if (!p) return;
+  p.memo = document.getElementById("portMemoInput").value.trim();
+  saveState();
+  showToast("지역 메모가 저장되었습니다.");
+}
+
+function renderTidesTab() {
+  document.getElementById("tide7Btn").classList.toggle("active", state.settings.tideMode === 7);
+  document.getElementById("tide8Btn").classList.toggle("active", state.settings.tideMode === 8);
+  document.getElementById("tideModeHint").textContent = state.settings.tideMode === 7 ? "7물식 (서해권 선호)" : "8물식 (남해·전국 표준)";
+
+  let ports = state.ports.slice().sort((a,b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+  if (ui.seaFilter !== "전체") ports = ports.filter(p => p.sea === ui.seaFilter);
+
+  if (!ports.some(p => p.id === state.settings.selectedPortId) && ports.length > 0) {
+    state.settings.selectedPortId = ports[0].id;
+  }
+
+  document.getElementById("portChips").innerHTML = ports.map(p => `
+    <button class="chip ${p.id === state.settings.selectedPortId ? "active" : ""}" onclick="selectPort('${p.id}')">
+      ${p.fav ? "★ " : ""}${esc(p.name)}
+    </button>
+  `).join("");
+
+  const cur = state.ports.find(p => p.id === state.settings.selectedPortId) || state.ports[0];
+  if (cur) {
+    document.getElementById("selectedPortCard").innerHTML = `
+      <div class="row-between" style="margin-bottom:8px;">
+        <div>
+          <span class="badge b-dday">${esc(cur.sea)}</span>
+          <span style="font-size:16px;font-weight:800;margin-left:6px;">${esc(cur.name)}</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="togglePortFav('${cur.id}')">${cur.fav ? "★ 즐겨찾기" : "☆ 즐겨찾기"}</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input id="portMemoInput" class="input" value="${esc(cur.memo || "")}" placeholder="선사 전화번호, 주차 팁 등 지역 메모" style="flex:1;padding:8px 10px;font-size:12px;" />
+        <button class="btn btn-primary btn-sm" onclick="savePortMemo('${cur.id}')">저장</button>
+      </div>
+    `;
+  }
+
+  const today = todayStr();
+  let rowsHtml = "";
+  for (let i = 0; i < 14; i++) {
+    const ds = addDaysStr(today, i);
+    const tide = calcTide(ds);
+    const dow = getDowKo(ds);
+    const pct = tide.strength * 20;
+    const barColor = tide.strength >= 5 ? "#F43F5E" : (tide.strength >= 4 ? "#F59E0B" : (tide.strength <= 1 ? "#22C55E" : "#38BDF8"));
+    const labelStr = tide.strength >= 5 ? "매우강함" : (tide.strength === 4 ? "강함" : (tide.strength === 3 ? "보통" : (tide.strength === 2 ? "약함" : "완만")));
+    rowsHtml += `
+      <div class="tide-row ${i === 0 ? "today-row" : ""}">
+        <div><strong>${ds.slice(5)}</strong> <span style="color:${dow==='일'?'#FB7185':(dow==='토'?'#60A5FA':'var(--muted)')}">(${dow})</span></div>
+        <div><span class="badge ${tide.isSari ? "b-sari" : "b-tide"}">${tide.name}</span></div>
+        <div class="gauge-track"><div class="gauge-fill" style="width:${pct}%;background:${barColor};"></div></div>
+        <div style="text-align:right;font-size:11px;color:var(--muted);">${labelStr}</div>
+      </div>
+    `;
+  }
+  document.getElementById("tideTable").innerHTML = rowsHtml;
+}
+
+function openAddPortModal() {
+  document.getElementById("pmName").value = "";
+  document.getElementById("pmMemo").value = "";
+  openModal("portModal");
+}
+
+function saveNewPort() {
+  const sea = document.getElementById("pmSea").value;
+  const name = document.getElementById("pmName").value.trim();
+  const memo = document.getElementById("pmMemo").value.trim();
+  if (!name) { showToast("항구 이름을 입력해 주세요."); return; }
+  const np = { id: uid(), sea, name, fav: true, memo };
+  state.ports.unshift(np);
+  state.settings.selectedPortId = np.id;
+  saveState();
+  closeModal("portModal");
+  renderTidesTab();
+  showToast("새 출조지가 추가되었습니다.");
+}
+
+// ===== TAB 4: SETTINGS & BACKUP =====
+function renderSettingsTab() {
+  document.getElementById("bankName").value = state.settings.bankName || "";
+  document.getElementById("bankOwner").value = state.settings.bankOwner || "";
+  document.getElementById("bankAccount").value = state.settings.bankAccount || "";
+
+  document.getElementById("speciesManageList").innerHTML = state.species.map((s, idx) => `
+    <span class="chip" style="border-color:${s.color}66;">
+      <span class="dot" style="background:${s.color}"></span>
+      ${esc(s.name)}
+      <button style="color:var(--muted);margin-left:3px;font-weight:800;" onclick="removeSpecies(${idx})">×</button>
+    </span>
+  `).join("");
+}
+
+function saveBankInfo() {
+  state.settings.bankName = document.getElementById("bankName").value.trim();
+  state.settings.bankOwner = document.getElementById("bankOwner").value.trim();
+  state.settings.bankAccount = document.getElementById("bankAccount").value.trim();
+  saveState();
+  showToast("입금 계좌 정보가 저장되었습니다.");
+}
+
+function addCustomSpecies() {
+  const name = document.getElementById("newSpeciesName").value.trim();
+  const color = document.getElementById("newSpeciesColor").value || "#38BDF8";
+  if (!name) { showToast("어종 이름을 입력해 주세요."); return; }
+  if (state.species.some(s => s.name === name)) { showToast("이미 있는 어종입니다."); return; }
+  state.species.push({ name, color });
+  document.getElementById("newSpeciesName").value = "";
+  saveState();
+  renderSettingsTab();
+  showToast(`${name} 어종이 추가되었습니다.`);
+}
+
+function removeSpecies(idx) {
+  if (state.species.length <= 1) { showToast("최소 1개 어종은 남겨야 합니다."); return; }
+  state.species.splice(idx, 1);
+  saveState();
+  renderSettingsTab();
+}
+
+function exportBackup() {
+  const json = JSON.stringify(state, null, 2);
+  if (window.AndroidBridge && typeof window.AndroidBridge.shareText === "function") {
+    window.AndroidBridge.shareText("피싱크루_백업_" + todayStr() + ".json", json);
+    return;
+  }
+  const blob = new Blob([json], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fishing_crew_backup_" + todayStr() + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("백업 파일이 다운로드되었습니다.");
+}
+
+function importBackupFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => applyBackupJson(reader.result);
+  reader.readAsText(file, "utf-8");
+  ev.target.value = "";
+}
+
+function openPasteRestoreModal() {
+  document.getElementById("pasteJsonInput").value = "";
+  openModal("pasteRestoreModal");
+}
+
+function restoreFromPastedText() {
+  const txt = document.getElementById("pasteJsonInput").value.trim();
+  if (!txt) return;
+  if (applyBackupJson(txt)) closeModal("pasteRestoreModal");
+}
+
+function applyBackupJson(raw) {
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.trips)) throw new Error("형식 오류");
+    state.trips = parsed.trips;
+    state.crew = Array.isArray(parsed.crew) ? parsed.crew : [];
+    if (Array.isArray(parsed.species) && parsed.species.length) state.species = parsed.species;
+    if (Array.isArray(parsed.ports) && parsed.ports.length) state.ports = parsed.ports;
+    if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
+    saveState();
+    renderAll();
+    showToast("백업 데이터가 복원되었습니다!");
+    return true;
+  } catch (e) {
+    showToast("올바른 백업 JSON 형식이 아닙니다.");
+    return false;
+  }
+}
+
+function loadSampleData() {
+  if (state.trips.length > 0 && !confirm("기존 일정에 샘플 일정을 추가할까요?")) return;
+  const t0 = todayStr();
+  const sampleCrew = ["김총무", "박프로", "이조사", "최선장", "정낚시"];
+  sampleCrew.forEach(n => {
+    if (!state.crew.some(c => c.name === n)) state.crew.push({ id: uid(), name: n, note: "" });
+  });
+  state.trips.push(
+    {
+      id: uid(), date: addDaysStr(t0, 5), time: "05:00", species: "참돔", fee: 100000,
+      port: "군산 비응항", boat: "비응스타호", capacity: 6, status: "모집중",
+      memo: "타이라바 60~100g, 04:40까지 승선명부 작성",
+      members: [
+        { name: "김총무", status: "입금완료", paidAmount: 100000, note: "" },
+        { name: "박프로", status: "예약금", paidAmount: 50000, note: "" },
+        { name: "이조사", status: "미입금", paidAmount: 0, note: "" }
+      ]
+    },
+    {
+      id: uid(), date: addDaysStr(t0, 12), time: "05:30", species: "광어", fee: 90000,
+      port: "화성 전곡항", boat: "전곡피싱호", capacity: 5, status: "예약확정",
+      memo: "다운샷 30~40호, 중식 제공",
+      members: [
+        { name: "김총무", status: "입금완료", paidAmount: 90000, note: "" },
+        { name: "최선장", status: "입금완료", paidAmount: 90000, note: "" },
+        { name: "정낚시", status: "미입금", paidAmount: 0, note: "" }
+      ]
+    }
+  );
+  saveState();
+  switchTab("trips");
+  showToast("샘플 데이터가 추가되었습니다.");
+}
+
+function resetAllData() {
+  if (!confirm("모든 출조 일정과 크루 명단을 삭제할까요?")) return;
+  state.trips = [];
+  state.crew = [];
+  state.species = JSON.parse(JSON.stringify(DEFAULT_SPECIES));
+  state.ports = JSON.parse(JSON.stringify(DEFAULT_PORTS));
+  saveState();
+  renderAll();
+  showToast("데이터가 초기화되었습니다.");
+}
+
+// Init
+loadState();
+renderAll();
+</script>
+</body>
+</html>
